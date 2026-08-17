@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plan Ručkova</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#faf7f2;color:#333;min-height:100vh}
+.header{background:linear-gradient(135deg,#e8723a,#d4562a);color:#fff;padding:16px 20px;text-align:center;position:sticky;top:0;z-index:100;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.header h1{font-size:1.5em}.header p{opacity:.85;font-size:.85em;margin-top:2px}
+.sync-status{font-size:.7em;opacity:.7;margin-top:2px}
+.tabs{display:flex;background:#fff;border-bottom:2px solid #eee;position:sticky;top:58px;z-index:99;overflow-x:auto}
+.tab{flex:1;padding:12px 6px;text-align:center;cursor:pointer;font-weight:600;font-size:.85em;border-bottom:3px solid transparent;transition:.2s;white-space:nowrap}
+.tab.active{color:#e8723a;border-bottom-color:#e8723a}.tab:hover{background:#fef6f0}
+.page{display:none;padding:14px;max-width:750px;margin:0 auto}.page.active{display:block}
+.btn{background:#e8723a;color:#fff;border:none;padding:11px 20px;border-radius:10px;font-size:.95em;font-weight:600;cursor:pointer;width:100%;margin-top:10px}
+.btn:hover{background:#d4562a}.btn.sec{background:#6c9e3a}.btn.sec:hover{background:#5a8a2e}
+.btn.sm{width:auto;padding:7px 14px;font-size:.82em;margin:0;border-radius:8px}
+.btn.outline{background:transparent;color:#e8723a;border:2px solid #e8723a}
+.btn.outline:hover{background:#fef6f0}
+.btn.danger{background:#e74c3c}.btn.danger:hover{background:#c0392b}
+
+.search-box{position:relative;margin-bottom:14px}
+.search-box input{width:100%;padding:10px 14px 10px 38px;border:2px solid #eee;border-radius:10px;font-size:.95em;background:#fff}
+.search-box::before{content:'🔍';position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:.9em}
+
+.view-toggle{display:flex;gap:6px;margin-bottom:14px;background:#fff;border-radius:10px;padding:4px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.vt-btn{flex:1;padding:8px;text-align:center;border-radius:8px;cursor:pointer;font-weight:600;font-size:.85em;transition:.2s}
+.vt-btn.active{background:#e8723a;color:#fff}
+
+.week-nav{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:16px}
+.week-nav button{background:#e8723a;color:#fff;border:none;border-radius:50%;width:34px;height:34px;font-size:1.1em;cursor:pointer}
+.week-label{font-weight:600;font-size:1em}
+
+.day-card{background:#fff;border-radius:12px;padding:14px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.day-card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.day-name{font-weight:700;color:#e8723a;font-size:.9em}
+.day-date{font-size:.8em;color:#999}
+.day-meal-info{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.day-meal-left{flex:1;min-width:0}
+.day-meal-name{font-weight:600;font-size:1em}
+.day-meal-ings{font-size:.78em;color:#888;margin-top:3px}
+.day-actions{display:flex;gap:4px;flex-shrink:0;align-items:center}
+.day-actions button{background:none;border:none;cursor:pointer;font-size:1em;padding:4px;color:#bbb;border-radius:6px}
+.day-actions button:hover{background:#fef6f0;color:#e8723a}
+.add-meal-to-day{background:none;border:2px dashed #ddd;border-radius:8px;padding:8px;width:100%;cursor:pointer;color:#888;font-size:.85em;text-align:center}
+.add-meal-to-day:hover{border-color:#e8723a;color:#e8723a}
+
+.cal-nav{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:14px}
+.cal-nav button{background:#e8723a;color:#fff;border:none;border-radius:50%;width:34px;height:34px;font-size:1.1em;cursor:pointer}
+.cal-month{font-weight:700;font-size:1.1em}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:14px}
+.cal-hdr{text-align:center;font-weight:700;font-size:.75em;color:#888;padding:6px 0}
+.cal-cell{background:#fff;border-radius:8px;min-height:70px;padding:4px 6px;font-size:.75em;cursor:pointer;border:2px solid transparent;transition:.15s;overflow:hidden}
+.cal-cell:hover{border-color:#e8723a}.cal-cell.other{opacity:.35}.cal-cell.today{border-color:#6c9e3a}
+.cal-day-num{font-weight:700;font-size:.9em;margin-bottom:2px}
+.cal-meal-label{color:#e8723a;font-weight:500;font-size:.82em;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-empty{color:#ccc;font-size:.7em;font-style:italic}
+
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:center;justify-content:center;padding:16px}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:460px;max-height:85vh;overflow-y:auto}
+.modal h3{margin-bottom:14px;color:#e8723a}
+.modal-close{float:right;background:none;border:none;font-size:1.4em;cursor:pointer;color:#999}
+
+.item-card{background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:8px;box-shadow:0 1px 4px rgba(0,0,0,.08);cursor:pointer;transition:.15s;border:2px solid transparent}
+.item-card:hover{border-color:#fde0c8}
+.item-card.selected{border-color:#e8723a;background:#fef6f0}
+.item-header{display:flex;justify-content:space-between;align-items:center}
+.item-name{font-weight:600;font-size:1em}
+.item-sub{font-size:.82em;color:#888;margin-top:3px}
+.del-btn{background:none;border:none;color:#ccc;font-size:1.3em;cursor:pointer;padding:2px 6px}
+.del-btn:hover{color:#e74c3c}
+.edit-btn{background:none;border:none;color:#ccc;font-size:1em;cursor:pointer;padding:2px 6px}
+.edit-btn:hover{color:#e8723a}
+
+.assign-day-btn{background:#e8723a;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-size:.78em;cursor:pointer;font-weight:600}
+.assign-day-btn:hover{background:#d4562a}
+
+.form-group{margin-bottom:12px}
+.form-group label{display:block;font-weight:600;margin-bottom:4px;font-size:.85em}
+.form-group input,.form-group textarea,.form-group select{width:100%;padding:10px;border:2px solid #eee;border-radius:10px;font-size:.95em;font-family:inherit}
+.form-group small{color:#999;font-size:.78em}
+.add-form{background:#fff;border-radius:14px;padding:18px;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-top:14px}
+.add-form h3{margin-bottom:14px;color:#e8723a}
+
+.ing-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.ing-chip{display:inline-flex;align-items:center;gap:4px;background:#fef6f0;border:1.5px solid #f0d4c0;border-radius:20px;padding:5px 10px;font-size:.82em}
+.ing-chip .chip-name{font-weight:500}
+.ing-chip input{width:50px;padding:3px 5px;border:1px solid #ddd;border-radius:4px;font-size:.85em;text-align:center}
+.ing-chip select{padding:2px 4px;border:1px solid #ddd;border-radius:4px;font-size:.8em}
+.ing-chip .chip-del{background:none;border:none;color:#ccc;cursor:pointer;font-size:1.1em;padding:0 2px}
+.ing-chip .chip-del:hover{color:#e74c3c}
+
+.ing-search-area{position:relative;margin-top:8px}
+.ing-search-area input{width:100%;padding:9px 12px;border:2px dashed #ddd;border-radius:10px;font-size:.9em}
+.ing-search-area input:focus{border-color:#e8723a;border-style:solid;outline:none}
+.ing-dropdown{position:absolute;top:100%;left:0;right:0;background:#fff;border:2px solid #eee;border-radius:10px;max-height:200px;overflow-y:auto;z-index:10;display:none;box-shadow:0 4px 12px rgba(0,0,0,.1)}
+.ing-dropdown.show{display:block}
+.ing-dropdown-item{padding:9px 12px;cursor:pointer;font-size:.9em;border-bottom:1px solid #f5f5f5}
+.ing-dropdown-item:hover{background:#fef6f0}
+.ing-dropdown-item:last-child{border-bottom:none}
+.ing-dropdown-item .ing-unit{color:#999;font-size:.8em;margin-left:4px}
+
+.shopping-list{background:#fff;border-radius:14px;padding:18px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.shopping-list h3{margin-bottom:12px;color:#6c9e3a}
+.shop-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #f0f0f0}
+.shop-item:last-child{border-bottom:none}
+.shop-item input[type=checkbox]{width:20px;height:20px;accent-color:#6c9e3a;flex-shrink:0}
+.shop-item label{font-size:.95em;flex:1}
+.shop-qty{font-weight:600;color:#e8723a;font-size:.88em;white-space:nowrap}
+.shop-item.checked label,.shop-item.checked .shop-qty{text-decoration:line-through;color:#bbb}
+.empty-state{text-align:center;padding:36px 20px;color:#bbb}.empty-state .icon{font-size:2.5em;margin-bottom:8px}
+.unit-badge{display:inline-block;background:#fef6f0;color:#e8723a;font-size:.75em;padding:2px 6px;border-radius:4px;font-weight:600}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 20px;border-radius:10px;font-size:.9em;z-index:300;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+
+.loading-overlay{position:fixed;inset:0;background:#faf7f2;z-index:999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px}
+.loading-overlay .spinner{width:40px;height:40px;border:4px solid #eee;border-top-color:#e8723a;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+@media(max-width:500px){
+  .cal-cell{min-height:55px;padding:3px 4px;font-size:.68em}
+  .ing-chip input{width:40px}
+}
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loading"><div class="spinner"></div><p>Učitavanje...</p></div>
+
+<div class="header">
+  <h1>Plan Ručkova</h1>
+  <p>Jelovnik, namirnice i spisak za kupovinu</p>
+  <div class="sync-status" id="sync-status"></div>
+</div>
+<div class="tabs">
+  <div class="tab active" onclick="showPage('plan')">Plan</div>
+  <div class="tab" onclick="showPage('jela')">Jela</div>
+  <div class="tab" onclick="showPage('namirnice')">Namirnice</div>
+  <div class="tab" onclick="showPage('spisak')">Spisak</div>
+</div>
+
+<div id="page-plan" class="page active">
+  <div class="view-toggle">
+    <div class="vt-btn active" onclick="setView('week')">Nedeljni</div>
+    <div class="vt-btn" onclick="setView('month')">Mesečni</div>
+  </div>
+  <div id="week-view">
+    <div class="week-nav">
+      <button onclick="changeWeek(-1)">&larr;</button>
+      <span class="week-label" id="week-label"></span>
+      <button onclick="changeWeek(1)">&rarr;</button>
+    </div>
+    <div id="plan-days"></div>
+    <button class="btn" onclick="randomizeWeek()">Nasumično popuni nedelju</button>
+    <button class="btn outline" onclick="clearWeek()">Obriši celu nedelju</button>
+    <button class="btn sec" onclick="showPage('spisak')">Otvori spisak za kupovinu</button>
+  </div>
+  <div id="month-view" style="display:none">
+    <div class="cal-nav">
+      <button onclick="changeMonth(-1)">&larr;</button>
+      <span class="cal-month" id="cal-month-label"></span>
+      <button onclick="changeMonth(1)">&rarr;</button>
+    </div>
+    <div class="cal-grid" id="cal-grid"></div>
+  </div>
+</div>
+
+<div id="page-jela" class="page">
+  <div class="search-box"><input type="text" id="search-meals" placeholder="Pretraži jela po imenu ili namirnici..." oninput="renderMeals()"></div>
+  <div id="meal-list"></div>
+  <button class="btn" onclick="openMealForm()">+ Dodaj novo jelo</button>
+</div>
+
+<div id="page-namirnice" class="page">
+  <div class="search-box"><input type="text" id="search-ings" placeholder="Pretraži namirnice..." oninput="renderIngredients()"></div>
+  <div id="ing-list"></div>
+  <div class="add-form">
+    <h3>Dodaj namirnicu</h3>
+    <div class="form-group"><label>Naziv</label><input type="text" id="new-ing-name" placeholder="npr. crni luk"></div>
+    <div class="form-group"><label>Podrazumevana jedinica</label>
+      <select id="new-ing-unit"><option value="g">grami (g)</option><option value="kg">kilogrami (kg)</option><option value="kom">komadi (kom)</option><option value="ml">mililitri (ml)</option><option value="l">litri (l)</option><option value="kašika">kašika</option><option value="kašičica">kašičica</option><option value="šolja">šolja</option><option value="veza">veza</option><option value="list">list</option><option value="grančica">grančica</option><option value="po ukusu">po ukusu</option></select>
+    </div>
+    <button class="btn" onclick="addIngredient()">Dodaj namirnicu</button>
+  </div>
+</div>
+
+<div id="page-spisak" class="page">
+  <div class="week-nav" style="margin-bottom:10px">
+    <button onclick="changeShopWeek(-1)">&larr;</button>
+    <span class="week-label" id="shop-week-label"></span>
+    <button onclick="changeShopWeek(1)">&rarr;</button>
+  </div>
+  <div class="shopping-list">
+    <h3>Spisak za pijac</h3>
+    <div id="shopping-items"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="meal-modal" onclick="if(event.target===this)closeMealForm()">
+  <div class="modal">
+    <button class="modal-close" onclick="closeMealForm()">&times;</button>
+    <h3 id="meal-form-title">Dodaj jelo</h3>
+    <div class="form-group"><label>Naziv jela</label><input type="text" id="mf-name" placeholder="npr. Musaka"></div>
+    <label style="font-weight:600;font-size:.85em;display:block;margin-bottom:6px">Namirnice u jelu</label>
+    <div class="ing-chips" id="mf-chips"></div>
+    <div class="ing-search-area">
+      <input type="text" id="mf-ing-search" placeholder="Pretraži i dodaj namirnicu..." oninput="filterMfIngs()" onfocus="filterMfIngs()">
+      <div class="ing-dropdown" id="mf-ing-dropdown"></div>
+    </div>
+    <button class="btn" onclick="saveMeal()" style="margin-top:14px" id="mf-save-btn">Sačuvaj jelo</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="day-modal" onclick="if(event.target===this)closeDayModal()">
+  <div class="modal">
+    <button class="modal-close" onclick="closeDayModal()">&times;</button>
+    <h3 id="day-modal-title">Izaberi jelo</h3>
+    <div class="search-box"><input type="text" id="day-modal-search" placeholder="Pretraži jela..." oninput="renderDayModalMeals()"></div>
+    <div id="day-modal-meals"></div>
+    <button class="btn outline" onclick="clearDayMeal()" style="margin-top:8px">Ukloni jelo za ovaj dan</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="assign-modal" onclick="if(event.target===this)closeAssignModal()">
+  <div class="modal">
+    <button class="modal-close" onclick="closeAssignModal()">&times;</button>
+    <h3 id="assign-modal-title">Stavi na dan</h3>
+    <p style="font-size:.85em;color:#888;margin-bottom:14px" id="assign-modal-sub"></p>
+    <div class="week-nav" style="margin-bottom:12px">
+      <button onclick="changeAssignWeek(-1)">&larr;</button>
+      <span class="week-label" id="assign-week-label"></span>
+      <button onclick="changeAssignWeek(1)">&rarr;</button>
+    </div>
+    <div id="assign-days"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Firebase SDK (compat mode - works as single script) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+
+<script>
+// ===================== FIREBASE INIT =====================
+const firebaseConfig = {
+  apiKey: "AIzaSyD3rz996yVTUt1p5UV89eheBClaPHjkDL0",
+  authDomain: "plan-ruckova.firebaseapp.com",
+  databaseURL: "https://plan-ruckova-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "plan-ruckova",
+  storageBucket: "plan-ruckova.firebasestorage.app",
+  messagingSenderId: "766797276515",
+  appId: "1:766797276515:web:a01ca931a7e8858eb21f56"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+function dbSave(path, data) {
+  return db.ref(path).set(data).then(() => {
+    setSyncStatus('Sačuvano');
+  }).catch(err => {
+    console.error('Firebase save error:', err);
+    setSyncStatus('Greška pri čuvanju');
+  });
+}
+
+function dbLoad(path) {
+  return db.ref(path).once('value').then(snap => snap.val());
+}
+
+function dbListen(path, cb) {
+  db.ref(path).on('value', snap => cb(snap.val()));
+}
+
+function setSyncStatus(msg) {
+  const el = document.getElementById('sync-status');
+  el.textContent = msg;
+  setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 3000);
+}
+
+// ===================== CONSTANTS =====================
+const DAYS=['Pon','Uto','Sre','Čet','Pet','Sub','Ned'];
+const DAYS_FULL=['Ponedeljak','Utorak','Sreda','Četvrtak','Petak','Subota','Nedelja'];
+const MONTHS=['Januar','Februar','Mart','April','Maj','Jun','Jul','Avgust','Septembar','Oktobar','Novembar','Decembar'];
+const UNITS=['g','kg','kom','ml','l','kašika','kašičica','šolja','veza','list','grančica','po ukusu'];
+
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2000);}
+
+// ===================== DEFAULT DATA =====================
+const DEFAULT_INGREDIENTS = [
+  {id:1,name:'crni luk',unit:'g'},{id:2,name:'beli luk',unit:'g'},{id:3,name:'krompir',unit:'g'},
+  {id:4,name:'paradajz',unit:'g'},{id:5,name:'paprika',unit:'g'},{id:6,name:'tikvice',unit:'g'},
+  {id:7,name:'šargarepa',unit:'g'},{id:8,name:'kupus',unit:'g'},{id:9,name:'kiseli kupus',unit:'g'},
+  {id:10,name:'krastavac',unit:'g'},{id:11,name:'zelena salata',unit:'g'},{id:12,name:'spanać',unit:'g'},
+  {id:13,name:'blitva',unit:'g'},{id:14,name:'kelj',unit:'g'},{id:15,name:'karfiol',unit:'g'},
+  {id:16,name:'brokoli',unit:'g'},{id:17,name:'patlidžan',unit:'g'},{id:18,name:'cvekla',unit:'g'},
+  {id:19,name:'celer',unit:'g'},{id:20,name:'praziluk',unit:'g'},{id:21,name:'kukuruz šećerac',unit:'kom'},
+  {id:22,name:'grašak',unit:'g'},{id:23,name:'boranija',unit:'g'},{id:24,name:'bamije',unit:'g'},
+  {id:25,name:'rotkvica',unit:'g'},{id:26,name:'ren',unit:'g'},{id:27,name:'ljuta papričica',unit:'kom'},
+  {id:28,name:'peršun (koren)',unit:'g'},{id:29,name:'peršun (list)',unit:'veza'},
+  {id:30,name:'mirođija',unit:'veza'},{id:31,name:'vlašac',unit:'veza'},
+  {id:32,name:'rukola',unit:'g'},{id:33,name:'šampinjoni',unit:'g'},{id:34,name:'vrganj',unit:'g'},
+  {id:35,name:'suve šljive',unit:'g'},{id:36,name:'masline',unit:'g'},
+  {id:37,name:'jabuka',unit:'kom'},{id:38,name:'kruška',unit:'kom'},{id:39,name:'limun',unit:'kom'},
+  {id:40,name:'narandža',unit:'kom'},{id:41,name:'banana',unit:'kom'},{id:42,name:'grožđe',unit:'g'},
+  {id:43,name:'jagode',unit:'g'},{id:44,name:'maline',unit:'g'},{id:45,name:'višnje',unit:'g'},
+  {id:46,name:'trešnje',unit:'g'},{id:47,name:'breskva',unit:'kom'},{id:48,name:'šljiva',unit:'g'},
+  {id:49,name:'dinja',unit:'g'},{id:50,name:'lubenica',unit:'g'},{id:51,name:'smokva',unit:'kom'},
+  {id:52,name:'nar',unit:'kom'},{id:53,name:'kivi',unit:'kom'},
+  {id:54,name:'mleveno meso',unit:'g'},{id:55,name:'piletina',unit:'g'},{id:56,name:'govedina',unit:'g'},
+  {id:57,name:'svinjetina',unit:'g'},{id:58,name:'svinjski šnicle',unit:'g'},
+  {id:59,name:'ćureće meso',unit:'g'},{id:60,name:'jagnjetina',unit:'g'},
+  {id:61,name:'sušeno meso',unit:'g'},{id:62,name:'slanina',unit:'g'},
+  {id:63,name:'čvarci',unit:'g'},{id:64,name:'kobasica',unit:'g'},
+  {id:65,name:'suva kobasica',unit:'g'},{id:66,name:'kulen',unit:'g'},
+  {id:67,name:'pršut',unit:'g'},{id:68,name:'panceta',unit:'g'},
+  {id:69,name:'pileća prsa',unit:'g'},{id:70,name:'pileći batak',unit:'g'},
+  {id:71,name:'pileća krilca',unit:'g'},{id:72,name:'pileća džigerica',unit:'g'},
+  {id:73,name:'teleće meso',unit:'g'},{id:74,name:'ćevapi (gotovi)',unit:'g'},
+  {id:75,name:'pljeskavica (gotova)',unit:'kom'},
+  {id:76,name:'riba (bela)',unit:'g'},{id:77,name:'pastrmka',unit:'g'},
+  {id:78,name:'šaran',unit:'g'},{id:79,name:'som',unit:'g'},
+  {id:80,name:'tunjevina (konzerva)',unit:'g'},{id:81,name:'sardina (konzerva)',unit:'g'},
+  {id:82,name:'škampi',unit:'g'},{id:83,name:'lignje',unit:'g'},
+  {id:84,name:'bakalar',unit:'g'},{id:85,name:'losos',unit:'g'},
+  {id:86,name:'mleko',unit:'ml'},{id:87,name:'pavlaka',unit:'ml'},
+  {id:88,name:'kisela pavlaka',unit:'ml'},{id:89,name:'jogurt',unit:'ml'},
+  {id:90,name:'kefir',unit:'ml'},{id:91,name:'sir (beli)',unit:'g'},
+  {id:92,name:'kačkavalj',unit:'g'},{id:93,name:'parmezan',unit:'g'},
+  {id:94,name:'kajmak',unit:'g'},{id:95,name:'maslac',unit:'g'},
+  {id:96,name:'margarin',unit:'g'},{id:97,name:'šlag (tečni)',unit:'ml'},
+  {id:98,name:'krem sir',unit:'g'},{id:99,name:'mozzarella',unit:'g'},
+  {id:100,name:'ricotta',unit:'g'},{id:101,name:'jaja',unit:'kom'},
+  {id:102,name:'pirinač',unit:'g'},{id:103,name:'špagete',unit:'g'},
+  {id:104,name:'makaroni',unit:'g'},{id:105,name:'penne',unit:'g'},
+  {id:106,name:'lazanje (kore)',unit:'g'},{id:107,name:'rezanci',unit:'g'},
+  {id:108,name:'ovsene pahuljice',unit:'g'},{id:109,name:'kukuruzne pahuljice',unit:'g'},
+  {id:110,name:'bulgur',unit:'g'},{id:111,name:'kus-kus',unit:'g'},
+  {id:112,name:'heljda',unit:'g'},{id:113,name:'ječam',unit:'g'},
+  {id:114,name:'polenta',unit:'g'},
+  {id:115,name:'brašno',unit:'g'},{id:116,name:'kukuruzno brašno',unit:'g'},
+  {id:117,name:'prezle',unit:'g'},{id:118,name:'kore za pitu',unit:'kom'},
+  {id:119,name:'lišće testa',unit:'g'},{id:120,name:'kvasac (svež)',unit:'g'},
+  {id:121,name:'kvasac (suvi)',unit:'g'},{id:122,name:'prašak za pecivo',unit:'g'},
+  {id:123,name:'soda bikarbona',unit:'g'},{id:124,name:'gustin',unit:'g'},
+  {id:125,name:'hleb',unit:'kom'},{id:126,name:'lepinje',unit:'kom'},
+  {id:127,name:'tortilla',unit:'kom'},{id:128,name:'tost hleb',unit:'g'},
+  {id:129,name:'ulje (suncokretovo)',unit:'ml'},{id:130,name:'maslinovo ulje',unit:'ml'},
+  {id:131,name:'mast',unit:'g'},{id:132,name:'sezamovo ulje',unit:'ml'},
+  {id:133,name:'so',unit:'po ukusu'},{id:134,name:'biber',unit:'po ukusu'},
+  {id:135,name:'aleva paprika',unit:'g'},{id:136,name:'lovor',unit:'list'},
+  {id:137,name:'origano',unit:'po ukusu'},{id:138,name:'bosiljak (sveži)',unit:'veza'},
+  {id:139,name:'bosiljak (suvi)',unit:'po ukusu'},{id:140,name:'timijan',unit:'po ukusu'},
+  {id:141,name:'ruzmarin',unit:'grančica'},{id:142,name:'kim',unit:'po ukusu'},
+  {id:143,name:'kumin',unit:'po ukusu'},{id:144,name:'kurkuma',unit:'po ukusu'},
+  {id:145,name:'cimet',unit:'po ukusu'},{id:146,name:'muskatni oraščić',unit:'po ukusu'},
+  {id:147,name:'karanfilić',unit:'kom'},{id:148,name:'vanila ekstrakt',unit:'ml'},
+  {id:149,name:'vegeta',unit:'g'},{id:150,name:'kečap',unit:'g'},
+  {id:151,name:'majonez',unit:'g'},{id:152,name:'senf',unit:'g'},
+  {id:153,name:'ajvar',unit:'g'},{id:154,name:'soja sos',unit:'ml'},
+  {id:155,name:'sirće',unit:'ml'},{id:156,name:'balzamiko sirće',unit:'ml'},
+  {id:157,name:'tabasco',unit:'po ukusu'},{id:158,name:'vusteršir sos',unit:'ml'},
+  {id:159,name:'paradajz pelat (konzerva)',unit:'g'},{id:160,name:'paradajz pire',unit:'g'},
+  {id:161,name:'pesto',unit:'g'},{id:162,name:'med',unit:'g'},
+  {id:163,name:'šećer',unit:'g'},{id:164,name:'šećer u prahu',unit:'g'},
+  {id:165,name:'pasulj (suvi)',unit:'g'},{id:166,name:'sočivo',unit:'g'},
+  {id:167,name:'leblebije',unit:'g'},{id:168,name:'bob',unit:'g'},
+  {id:169,name:'orasi',unit:'g'},{id:170,name:'bademi',unit:'g'},
+  {id:171,name:'lešnici',unit:'g'},{id:172,name:'kikiriki',unit:'g'},
+  {id:173,name:'semenke suncokreta',unit:'g'},{id:174,name:'semenke bundeve',unit:'g'},
+  {id:175,name:'susam',unit:'g'},{id:176,name:'lan seme',unit:'g'},
+  {id:177,name:'chia seme',unit:'g'},{id:178,name:'kokos (rendani)',unit:'g'},
+  {id:179,name:'kukuruz (konzerva)',unit:'g'},{id:180,name:'grašak (konzerva)',unit:'g'},
+  {id:181,name:'pasulj (konzerva)',unit:'g'},{id:182,name:'leblebije (konzerva)',unit:'g'},
+  {id:183,name:'krastavčići (kornišoni)',unit:'g'},
+  {id:184,name:'voda',unit:'ml'},{id:185,name:'belo vino',unit:'ml'},
+  {id:186,name:'crno vino',unit:'ml'},{id:187,name:'pivo',unit:'ml'},
+  {id:188,name:'sok od paradajza',unit:'ml'},
+  {id:189,name:'čokolada za kuvanje',unit:'g'},{id:190,name:'kakao prah',unit:'g'},
+  {id:191,name:'puding prah',unit:'g'},{id:192,name:'želatin',unit:'g'},
+  {id:193,name:'kokosovo mleko',unit:'ml'},{id:194,name:'sojin sos',unit:'ml'},
+  {id:195,name:'tahini',unit:'g'},{id:196,name:'humus',unit:'g'},
+  {id:197,name:'kapari',unit:'g'},{id:198,name:'suvo grožđe',unit:'g'},
+  {id:199,name:'rendana kora limuna',unit:'po ukusu'},{id:200,name:'đumbir',unit:'g'},
+];
+
+const DEFAULT_MEALS = [
+  {id:1,name:'Musaka',ings:[{ingId:54,qty:500,unit:'g'},{ingId:3,qty:600,unit:'g'},{ingId:87,qty:200,unit:'ml'},{ingId:101,qty:3,unit:'kom'},{ingId:129,qty:50,unit:'ml'},{ingId:133,qty:0,unit:'po ukusu'},{ingId:134,qty:0,unit:'po ukusu'}]},
+  {id:2,name:'Pasulj',ings:[{ingId:165,qty:400,unit:'g'},{ingId:61,qty:300,unit:'g'},{ingId:1,qty:150,unit:'g'},{ingId:136,qty:2,unit:'list'},{ingId:135,qty:15,unit:'g'},{ingId:129,qty:30,unit:'ml'}]},
+  {id:3,name:'Ćevapi sa lepinjom',ings:[{ingId:54,qty:500,unit:'g'},{ingId:1,qty:100,unit:'g'},{ingId:126,qty:5,unit:'kom'},{ingId:94,qty:150,unit:'g'},{ingId:153,qty:100,unit:'g'}]},
+  {id:4,name:'Podvarak',ings:[{ingId:9,qty:500,unit:'g'},{ingId:61,qty:400,unit:'g'},{ingId:1,qty:150,unit:'g'},{ingId:131,qty:50,unit:'g'},{ingId:136,qty:2,unit:'list'},{ingId:134,qty:0,unit:'po ukusu'}]},
+  {id:5,name:'Piletina sa povrćem',ings:[{ingId:55,qty:600,unit:'g'},{ingId:6,qty:200,unit:'g'},{ingId:5,qty:200,unit:'g'},{ingId:7,qty:150,unit:'g'},{ingId:1,qty:100,unit:'g'},{ingId:2,qty:20,unit:'g'},{ingId:129,qty:40,unit:'ml'}]},
+  {id:6,name:'Đuveč',ings:[{ingId:102,qty:250,unit:'g'},{ingId:5,qty:300,unit:'g'},{ingId:4,qty:300,unit:'g'},{ingId:6,qty:200,unit:'g'},{ingId:1,qty:150,unit:'g'},{ingId:129,qty:40,unit:'ml'},{ingId:133,qty:0,unit:'po ukusu'}]},
+  {id:7,name:'Sarma',ings:[{ingId:9,qty:800,unit:'g'},{ingId:54,qty:500,unit:'g'},{ingId:102,qty:100,unit:'g'},{ingId:1,qty:150,unit:'g'},{ingId:135,qty:15,unit:'g'},{ingId:136,qty:3,unit:'list'}]},
+  {id:8,name:'Pečena piletina',ings:[{ingId:55,qty:1000,unit:'g'},{ingId:3,qty:500,unit:'g'},{ingId:129,qty:50,unit:'ml'},{ingId:133,qty:0,unit:'po ukusu'},{ingId:134,qty:0,unit:'po ukusu'},{ingId:137,qty:0,unit:'po ukusu'}]},
+  {id:9,name:'Punjene paprike',ings:[{ingId:5,qty:500,unit:'g'},{ingId:54,qty:400,unit:'g'},{ingId:102,qty:100,unit:'g'},{ingId:1,qty:100,unit:'g'},{ingId:4,qty:300,unit:'g'},{ingId:129,qty:30,unit:'ml'}]},
+  {id:10,name:'Gulaš',ings:[{ingId:56,qty:500,unit:'g'},{ingId:3,qty:400,unit:'g'},{ingId:1,qty:200,unit:'g'},{ingId:135,qty:20,unit:'g'},{ingId:4,qty:200,unit:'g'},{ingId:129,qty:40,unit:'ml'},{ingId:133,qty:0,unit:'po ukusu'}]},
+  {id:11,name:'Karađorđeva šnicla',ings:[{ingId:58,qty:600,unit:'g'},{ingId:94,qty:200,unit:'g'},{ingId:101,qty:3,unit:'kom'},{ingId:115,qty:100,unit:'g'},{ingId:117,qty:100,unit:'g'},{ingId:129,qty:200,unit:'ml'}]},
+  {id:12,name:'Riblja čorba',ings:[{ingId:76,qty:600,unit:'g'},{ingId:1,qty:150,unit:'g'},{ingId:7,qty:100,unit:'g'},{ingId:4,qty:200,unit:'g'},{ingId:135,qty:15,unit:'g'},{ingId:129,qty:30,unit:'ml'}]},
+  {id:13,name:'Proja',ings:[{ingId:116,qty:300,unit:'g'},{ingId:101,qty:4,unit:'kom'},{ingId:87,qty:200,unit:'ml'},{ingId:129,qty:50,unit:'ml'},{ingId:91,qty:200,unit:'g'},{ingId:133,qty:0,unit:'po ukusu'}]},
+  {id:14,name:'Gibanica',ings:[{ingId:101,qty:6,unit:'kom'},{ingId:91,qty:400,unit:'g'},{ingId:118,qty:1,unit:'kom'},{ingId:87,qty:400,unit:'ml'},{ingId:129,qty:50,unit:'ml'}]},
+  {id:15,name:'Šopska salata + ćevapi',ings:[{ingId:4,qty:300,unit:'g'},{ingId:10,qty:200,unit:'g'},{ingId:5,qty:200,unit:'g'},{ingId:1,qty:100,unit:'g'},{ingId:91,qty:100,unit:'g'},{ingId:54,qty:400,unit:'g'},{ingId:126,qty:4,unit:'kom'}]},
+];
+
+// ===================== STATE =====================
+let ingredients = [];
+let meals = [];
+let plans = {};
+let checkedItems = {};
+let nextIngId = 300;
+let nextMealId = 100;
+
+function getIngById(id){return ingredients.find(i=>i.id===id)}
+function getMealById(id){return meals.find(m=>m.id===id)}
+function ingDisplay(mi){const ing=getIngById(mi.ingId);if(!ing)return'';if(mi.unit==='po ukusu')return ing.name+' (po ukusu)';return mi.qty+' '+mi.unit+' '+ing.name;}
+
+// ===================== FIREBASE SYNC =====================
+async function initData() {
+  const [dbIngs, dbMeals, dbPlans, dbChecked, dbNextIng, dbNextMeal] = await Promise.all([
+    dbLoad('ingredients'),
+    dbLoad('meals'),
+    dbLoad('plans'),
+    dbLoad('checked'),
+    dbLoad('nextIngId'),
+    dbLoad('nextMealId'),
+  ]);
+
+  if (!dbIngs) {
+    await dbSave('ingredients', DEFAULT_INGREDIENTS);
+    ingredients = [...DEFAULT_INGREDIENTS];
+  } else {
+    ingredients = Object.values(dbIngs);
+  }
+
+  if (!dbMeals) {
+    await dbSave('meals', DEFAULT_MEALS);
+    meals = [...DEFAULT_MEALS];
+  } else {
+    meals = Object.values(dbMeals);
+  }
+
+  plans = dbPlans || {};
+  checkedItems = dbChecked || {};
+  nextIngId = dbNextIng || 300;
+  nextMealId = dbNextMeal || 100;
+
+  // Listen for realtime changes
+  dbListen('ingredients', val => { if(val){ingredients=Object.values(val);rerender();} });
+  dbListen('meals', val => { if(val){meals=Object.values(val);rerender();} });
+  dbListen('plans', val => { plans=val||{};rerender(); });
+  dbListen('checked', val => { checkedItems=val||{};renderShopping(); });
+
+  document.getElementById('loading').style.display='none';
+  renderWeek();
+}
+
+function rerender() {
+  const activePage = document.querySelector('.page.active');
+  if (activePage) {
+    const id = activePage.id;
+    if (id === 'page-plan') currentView === 'week' ? renderWeek() : renderMonth();
+    else if (id === 'page-jela') renderMeals();
+    else if (id === 'page-namirnice') renderIngredients();
+    else if (id === 'page-spisak') renderShopping();
+  }
+}
+
+function saveMealsToDb() { dbSave('meals', meals); dbSave('nextMealId', nextMealId); }
+function saveIngsToDb() { dbSave('ingredients', ingredients); dbSave('nextIngId', nextIngId); }
+function savePlanToDb(weekKey) { dbSave('plans/' + weekKey, plans[weekKey] || null); }
+function saveCheckedToDb(weekKey) { dbSave('checked/' + weekKey, checkedItems[weekKey] || null); }
+
+// ===================== NAV =====================
+const PAGE_NAMES=['plan','jela','namirnice','spisak'];
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.tab')[PAGE_NAMES.indexOf(name)].classList.add('active');
+  if(name==='plan')currentView==='week'?renderWeek():renderMonth();
+  if(name==='jela')renderMeals();
+  if(name==='namirnice')renderIngredients();
+  if(name==='spisak')renderShopping();
+}
+
+// ===================== PLAN =====================
+let currentView='week',weekOffset=1,monthDate=new Date();
+
+function setView(v){
+  currentView=v;
+  document.querySelectorAll('.vt-btn').forEach((b,i)=>b.classList.toggle('active',(i===0&&v==='week')||(i===1&&v==='month')));
+  document.getElementById('week-view').style.display=v==='week'?'':'none';
+  document.getElementById('month-view').style.display=v==='month'?'':'none';
+  v==='week'?renderWeek():renderMonth();
+}
+
+function getMondayOfWeek(off){const d=new Date();d.setDate(d.getDate()+off*7);const mon=new Date(d);mon.setDate(d.getDate()-((d.getDay()+6)%7));mon.setHours(0,0,0,0);return mon;}
+function dateKey(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),dd=String(d.getDate()).padStart(2,'0');return y+'-'+m+'-'+dd;}
+function fmtDate(d){return d.getDate()+'.'+(d.getMonth()+1)+'.'}
+function weekKeyFromOffset(off){return dateKey(getMondayOfWeek(off))}
+function getWeekLabel(off){const mon=getMondayOfWeek(off);const sun=new Date(mon);sun.setDate(mon.getDate()+6);const p=off===0?'Ova nedelja':off===1?'Sledeća nedelja':off===-1?'Prošla nedelja':'';return(p?p+' ':'')+'('+fmtDate(mon)+' - '+fmtDate(sun)+')';}
+function getPlanKeyForDate(dd){const d=new Date(dd);d.setDate(d.getDate()-((d.getDay()+6)%7));return dateKey(d);}
+function getPlan(wk){return plans[wk]||{}}
+
+function changeWeek(dir){weekOffset+=dir;renderWeek();}
+
+function renderWeek(){
+  document.getElementById('week-label').textContent=getWeekLabel(weekOffset);
+  const wk=weekKeyFromOffset(weekOffset);
+  const plan=getPlan(wk);
+  const mon=getMondayOfWeek(weekOffset);
+  const c=document.getElementById('plan-days');
+  c.innerHTML='';
+  DAYS_FULL.forEach((day,i)=>{
+    const dd=new Date(mon);dd.setDate(mon.getDate()+i);
+    const dk=dateKey(dd);
+    const mealId=plan[dk];
+    const meal=mealId!==undefined?getMealById(mealId):null;
+    const card=document.createElement('div');
+    card.className='day-card';
+    if(meal){
+      card.innerHTML=`
+        <div class="day-card-header"><span class="day-name">${day}</span><span class="day-date">${fmtDate(dd)}</span></div>
+        <div class="day-meal-info">
+          <div class="day-meal-left">
+            <div class="day-meal-name">${meal.name}</div>
+            <div class="day-meal-ings">${meal.ings.map(mi=>ingDisplay(mi)).filter(Boolean).join(', ')}</div>
+          </div>
+          <div class="day-actions">
+            <button onclick="openDayModal(new Date('${dd.toISOString()}'))" title="Zameni">🔄</button>
+            <button onclick="removeDayMeal('${wk}','${dk}')" title="Ukloni">✕</button>
+          </div>
+        </div>`;
+    } else {
+      card.innerHTML=`
+        <div class="day-card-header"><span class="day-name">${day}</span><span class="day-date">${fmtDate(dd)}</span></div>
+        <button class="add-meal-to-day" onclick="openDayModal(new Date('${dd.toISOString()}'))">+ Dodaj jelo</button>`;
+    }
+    c.appendChild(card);
+  });
+}
+
+function removeDayMeal(wk,dk){
+  if(!plans[wk])plans[wk]={};
+  delete plans[wk][dk];
+  savePlanToDb(wk);renderWeek();toast('Jelo uklonjeno');
+}
+
+function randomizeWeek(){
+  if(!meals.length)return;
+  const wk=weekKeyFromOffset(weekOffset);
+  plans[wk]={};
+  const mon=getMondayOfWeek(weekOffset);
+  const ids=[...meals.map(m=>m.id)];
+  for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
+  for(let i=0;i<7;i++){const dd=new Date(mon);dd.setDate(mon.getDate()+i);plans[wk][dateKey(dd)]=ids[i%ids.length];}
+  savePlanToDb(wk);renderWeek();toast('Nedelja popunjena!');
+}
+
+function clearWeek(){
+  const wk=weekKeyFromOffset(weekOffset);
+  plans[wk]={};savePlanToDb(wk);renderWeek();toast('Nedelja obrisana');
+}
+
+// Month
+function changeMonth(dir){monthDate.setMonth(monthDate.getMonth()+dir);renderMonth();}
+
+function renderMonth(){
+  const y=monthDate.getFullYear(),m=monthDate.getMonth();
+  document.getElementById('cal-month-label').textContent=MONTHS[m]+' '+y;
+  const first=new Date(y,m,1);const startDay=(first.getDay()+6)%7;
+  const daysInMonth=new Date(y,m+1,0).getDate();
+  const today=new Date();today.setHours(0,0,0,0);
+  const grid=document.getElementById('cal-grid');grid.innerHTML='';
+  DAYS.forEach(d=>{const h=document.createElement('div');h.className='cal-hdr';h.textContent=d;grid.appendChild(h);});
+  const prevDays=new Date(y,m,0).getDate();
+  for(let i=0;i<startDay;i++){const dn=prevDays-startDay+1+i;const dd=new Date(y,m-1,dn);addCalCell(grid,dd,dn,true,today);}
+  for(let d=1;d<=daysInMonth;d++){const dd=new Date(y,m,d);addCalCell(grid,dd,d,false,today);}
+  const total=startDay+daysInMonth;const rem=(7-total%7)%7;
+  for(let i=1;i<=rem;i++){const dd=new Date(y,m+1,i);addCalCell(grid,dd,i,true,today);}
+}
+
+function addCalCell(grid,dd,num,other,today){
+  const cell=document.createElement('div');
+  cell.className='cal-cell'+(other?' other':'')+(dd.getTime()===today.getTime()?' today':'');
+  cell.innerHTML='<div class="cal-day-num">'+num+'</div>'+getCellMeal(dd);
+  cell.onclick=()=>openDayModal(dd);
+  grid.appendChild(cell);
+}
+
+function getCellMeal(dd){
+  const wk=getPlanKeyForDate(dd);const plan=getPlan(wk);const mealId=plan[dateKey(dd)];
+  if(mealId===undefined)return'<div class="cal-empty">-</div>';
+  const meal=getMealById(mealId);
+  return meal?'<div class="cal-meal-label">'+meal.name+'</div>':'<div class="cal-empty">-</div>';
+}
+
+// Day modal
+let dayModalDate=null;
+function openDayModal(dd){
+  dayModalDate=dd;
+  document.getElementById('day-modal-title').textContent=DAYS_FULL[(dd.getDay()+6)%7]+', '+dd.getDate()+'. '+MONTHS[dd.getMonth()];
+  document.getElementById('day-modal-search').value='';
+  renderDayModalMeals();
+  document.getElementById('day-modal').classList.add('open');
+}
+function closeDayModal(){document.getElementById('day-modal').classList.remove('open');}
+
+function renderDayModalMeals(){
+  const q=(document.getElementById('day-modal-search').value||'').toLowerCase();
+  const wk=getPlanKeyForDate(dayModalDate);const plan=getPlan(wk);const dk=dateKey(dayModalDate);const currentId=plan[dk];
+  const filtered=meals.filter(m=>m.name.toLowerCase().includes(q)||m.ings.some(mi=>{const ig=getIngById(mi.ingId);return ig&&ig.name.toLowerCase().includes(q)}));
+  document.getElementById('day-modal-meals').innerHTML=filtered.map(m=>`
+    <div class="item-card${m.id===currentId?' selected':''}" onclick="pickDayMeal(${m.id})">
+      <div class="item-name">${m.name}</div>
+      <div class="item-sub">${m.ings.map(mi=>ingDisplay(mi)).filter(Boolean).join(', ')}</div>
+    </div>`).join('')||(q?'<div class="empty-state">Nema rezultata</div>':'');
+}
+
+function pickDayMeal(mealId){
+  const wk=getPlanKeyForDate(dayModalDate);
+  if(!plans[wk])plans[wk]={};
+  plans[wk][dateKey(dayModalDate)]=mealId;
+  savePlanToDb(wk);closeDayModal();
+  if(currentView==='week')renderWeek();else renderMonth();
+  toast('Jelo postavljeno!');
+}
+function clearDayMeal(){
+  const wk=getPlanKeyForDate(dayModalDate);
+  if(plans[wk])delete plans[wk][dateKey(dayModalDate)];
+  savePlanToDb(wk);closeDayModal();
+  if(currentView==='week')renderWeek();else renderMonth();
+  toast('Jelo uklonjeno');
+}
+
+// ===================== MEALS =====================
+let editingMealId=null;
+
+function renderMeals(){
+  const q=(document.getElementById('search-meals').value||'').toLowerCase();
+  const filtered=meals.filter(m=>m.name.toLowerCase().includes(q)||m.ings.some(mi=>{const ig=getIngById(mi.ingId);return ig&&ig.name.toLowerCase().includes(q)}));
+  const c=document.getElementById('meal-list');
+  if(!filtered.length){c.innerHTML='<div class="empty-state"><div class="icon">🍽️</div><p>'+(q?'Nema rezultata':'Dodaj prvo jelo')+'</p></div>';return;}
+  c.innerHTML=filtered.map(m=>`
+    <div class="item-card" style="cursor:default">
+      <div class="item-header">
+        <span class="item-name">${m.name}</span>
+        <span style="display:flex;gap:2px;align-items:center">
+          <button class="assign-day-btn" onclick="event.stopPropagation();openAssignModal(${m.id})">+ Na dan</button>
+          <button class="edit-btn" onclick="event.stopPropagation();openMealForm(${m.id})" title="Izmeni">✏️</button>
+          <button class="del-btn" onclick="event.stopPropagation();deleteMeal(${m.id})" title="Obriši">&times;</button>
+        </span>
+      </div>
+      <div class="item-sub">${m.ings.map(mi=>ingDisplay(mi)).filter(Boolean).join(', ')}</div>
+    </div>`).join('');
+}
+
+// Assign modal
+let assignMealId=null, assignWeekOff=1;
+function openAssignModal(mealId){
+  assignMealId=mealId;assignWeekOff=1;
+  const m=getMealById(mealId);
+  document.getElementById('assign-modal-title').textContent='Stavi "'+m.name+'" na dan';
+  document.getElementById('assign-modal-sub').textContent='Izaberi dan:';
+  renderAssignDays();
+  document.getElementById('assign-modal').classList.add('open');
+}
+function closeAssignModal(){document.getElementById('assign-modal').classList.remove('open');}
+function changeAssignWeek(dir){assignWeekOff+=dir;renderAssignDays();}
+
+function renderAssignDays(){
+  document.getElementById('assign-week-label').textContent=getWeekLabel(assignWeekOff);
+  const wk=weekKeyFromOffset(assignWeekOff);const plan=getPlan(wk);
+  const mon=getMondayOfWeek(assignWeekOff);
+  document.getElementById('assign-days').innerHTML=DAYS_FULL.map((day,i)=>{
+    const dd=new Date(mon);dd.setDate(mon.getDate()+i);
+    const dk=dateKey(dd);const mid=plan[dk];const cur=mid!==undefined?getMealById(mid):null;
+    return `<div class="item-card" onclick="assignMealToDay('${wk}','${dk}')">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><strong style="color:#e8723a">${day}</strong> <span style="color:#999;font-size:.82em">${fmtDate(dd)}</span></div>
+        <div style="font-size:.82em;color:#888;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${cur?cur.name:'—'}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function assignMealToDay(wk,dk){
+  if(!plans[wk])plans[wk]={};
+  plans[wk][dk]=assignMealId;
+  savePlanToDb(wk);closeAssignModal();
+  if(currentView==='week')renderWeek();
+  toast('Jelo postavljeno!');
+}
+
+// Meal form
+let mfIngs=[];
+
+function openMealForm(mealId){
+  editingMealId=mealId||null;
+  if(mealId){
+    const m=getMealById(mealId);
+    document.getElementById('mf-name').value=m.name;
+    document.getElementById('meal-form-title').textContent='Izmeni jelo';
+    document.getElementById('mf-save-btn').textContent='Sačuvaj izmene';
+    mfIngs=m.ings.map(x=>({...x}));
+  } else {
+    document.getElementById('mf-name').value='';
+    document.getElementById('meal-form-title').textContent='Dodaj jelo';
+    document.getElementById('mf-save-btn').textContent='Sačuvaj jelo';
+    mfIngs=[];
+  }
+  renderMfChips();
+  document.getElementById('mf-ing-search').value='';
+  closeMfDropdown();
+  document.getElementById('meal-modal').classList.add('open');
+}
+function closeMealForm(){document.getElementById('meal-modal').classList.remove('open');}
+
+function renderMfChips(){
+  document.getElementById('mf-chips').innerHTML=mfIngs.map((mi,i)=>{
+    const ing=getIngById(mi.ingId);if(!ing)return'';
+    const isPoUkusu=mi.unit==='po ukusu';
+    return `<div class="ing-chip">
+      <span class="chip-name">${ing.name}</span>
+      ${isPoUkusu?'<span style="font-size:.78em;color:#999">po ukusu</span>':`
+        <input type="number" value="${mi.qty||''}" min="0" step="any" placeholder="kol." onchange="mfIngs[${i}].qty=+this.value">
+        <select onchange="mfIngs[${i}].unit=this.value">${UNITS.map(u=>'<option value="'+u+'"'+(mi.unit===u?' selected':'')+'>'+u+'</option>').join('')}</select>`}
+      <button class="chip-del" onclick="mfIngs.splice(${i},1);renderMfChips()">&times;</button>
+    </div>`;
+  }).join('');
+}
+
+function filterMfIngs(){
+  const q=document.getElementById('mf-ing-search').value.toLowerCase();
+  const dd=document.getElementById('mf-ing-dropdown');
+  if(!q){dd.classList.remove('show');return;}
+  const usedIds=new Set(mfIngs.map(x=>x.ingId));
+  const filtered=ingredients.filter(ig=>!usedIds.has(ig.id)&&ig.name.toLowerCase().includes(q)).slice(0,15);
+  if(!filtered.length){dd.innerHTML='<div class="ing-dropdown-item" style="color:#999">Nema rezultata</div>';dd.classList.add('show');return;}
+  dd.innerHTML=filtered.map(ig=>`<div class="ing-dropdown-item" onclick="addMfIng(${ig.id})">${ig.name} <span class="ing-unit">${ig.unit}</span></div>`).join('');
+  dd.classList.add('show');
+}
+function closeMfDropdown(){document.getElementById('mf-ing-dropdown').classList.remove('show');}
+
+function addMfIng(ingId){
+  const ig=getIngById(ingId);if(!ig)return;
+  mfIngs.push({ingId:ig.id,qty:0,unit:ig.unit});
+  renderMfChips();
+  document.getElementById('mf-ing-search').value='';
+  closeMfDropdown();
+}
+
+function saveMeal(){
+  const name=document.getElementById('mf-name').value.trim();
+  if(!name)return;
+  const ings=mfIngs.filter(r=>r.ingId);
+  if(editingMealId){
+    const m=getMealById(editingMealId);m.name=name;m.ings=ings;
+  } else {
+    meals.push({id:nextMealId++,name,ings});
+  }
+  saveMealsToDb();closeMealForm();renderMeals();toast(editingMealId?'Jelo izmenjeno!':'Jelo dodato!');
+}
+
+function deleteMeal(id){
+  const m=getMealById(id);if(!confirm('Obriši "'+m.name+'"?'))return;
+  meals=meals.filter(x=>x.id!==id);saveMealsToDb();renderMeals();toast('Jelo obrisano');
+}
+
+// ===================== INGREDIENTS =====================
+function renderIngredients(){
+  const q=(document.getElementById('search-ings').value||'').toLowerCase();
+  const filtered=ingredients.filter(ig=>ig.name.toLowerCase().includes(q));
+  const c=document.getElementById('ing-list');
+  if(!filtered.length){c.innerHTML='<div class="empty-state"><div class="icon">🥕</div><p>Nema rezultata</p></div>';return;}
+  c.innerHTML=filtered.map(ig=>`
+    <div class="item-card" style="cursor:default">
+      <div class="item-header">
+        <span class="item-name">${ig.name} <span class="unit-badge">${ig.unit}</span></span>
+        <button class="del-btn" onclick="deleteIngredient(${ig.id})" title="Obriši">&times;</button>
+      </div>
+    </div>`).join('');
+}
+
+function addIngredient(){
+  const name=document.getElementById('new-ing-name').value.trim();
+  if(!name)return;
+  const unit=document.getElementById('new-ing-unit').value;
+  ingredients.push({id:nextIngId++,name,unit});
+  saveIngsToDb();
+  document.getElementById('new-ing-name').value='';
+  renderIngredients();toast('Namirnica dodata!');
+}
+
+function deleteIngredient(id){
+  const ig=getIngById(id);if(!confirm('Obriši "'+ig.name+'"?'))return;
+  ingredients=ingredients.filter(x=>x.id!==id);saveIngsToDb();renderIngredients();
+}
+
+// ===================== SHOPPING =====================
+let shopWeekOffset=1;
+function changeShopWeek(dir){shopWeekOffset+=dir;renderShopping();}
+
+function renderShopping(){
+  document.getElementById('shop-week-label').textContent=getWeekLabel(shopWeekOffset);
+  const wk=weekKeyFromOffset(shopWeekOffset);const plan=getPlan(wk);
+  const checked=checkedItems[wk]||{};
+  const agg={};
+  Object.values(plan).forEach(mealId=>{
+    const meal=getMealById(mealId);if(!meal)return;
+    meal.ings.forEach(mi=>{
+      const ing=getIngById(mi.ingId);if(!ing)return;
+      const key=mi.ingId+'_'+mi.unit;
+      if(!agg[key])agg[key]={ingId:mi.ingId,name:ing.name,qty:0,unit:mi.unit};
+      agg[key].qty+=mi.qty||0;
+    });
+  });
+  const items=Object.values(agg).sort((a,b)=>a.name.localeCompare(b.name,'sr'));
+  const c=document.getElementById('shopping-items');
+  if(!items.length){c.innerHTML='<div class="empty-state"><div class="icon">🛒</div><p>Popuni nedeljni plan pa se vrati ovde.</p></div>';return;}
+  c.innerHTML=items.map((it,i)=>{
+    const ck=it.ingId+'_'+it.unit;
+    const isChecked=!!checked[ck];
+    const qtyStr=it.unit==='po ukusu'?'po ukusu':(it.qty?it.qty+' '+it.unit:'');
+    return `<div class="shop-item ${isChecked?'checked':''}">
+      <input type="checkbox" id="sh${i}" ${isChecked?'checked':''} onchange="toggleShop('${ck}')">
+      <label for="sh${i}">${it.name}</label>
+      <span class="shop-qty">${qtyStr}</span>
+    </div>`;
+  }).join('');
+}
+
+function toggleShop(ck){
+  const wk=weekKeyFromOffset(shopWeekOffset);
+  if(!checkedItems[wk])checkedItems[wk]={};
+  if(checkedItems[wk][ck])delete checkedItems[wk][ck];
+  else checkedItems[wk][ck]=true;
+  saveCheckedToDb(wk);renderShopping();
+}
+
+document.addEventListener('click',e=>{if(!e.target.closest('.ing-search-area'))closeMfDropdown();});
+
+// Start
+initData();
+</script>
+</body>
+</html>
